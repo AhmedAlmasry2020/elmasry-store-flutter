@@ -15,18 +15,19 @@ class LocalStore {
   static const String _sessionBox = 'session';
   static const String _favoritesBox = 'favorites';
   static const String _reservationsBox = 'reservations';
+  static const String _libraryBox = 'library';
 
   Future<void> init() async {
     await Hive.initFlutter();
     await Hive.openBox(_sessionBox);
     await Hive.openBox<String>(_favoritesBox);
     await Hive.openBox<String>(_reservationsBox);
+    await Hive.openBox<String>(_libraryBox);
   }
 
   // ----- Session -----
 
-  String? get sessionEmail =>
-      Hive.box(_sessionBox).get('email') as String?;
+  String? get sessionEmail => Hive.box(_sessionBox).get('email') as String?;
 
   Future<void> saveSession(String email) =>
       Hive.box(_sessionBox).put('email', email);
@@ -40,10 +41,7 @@ class LocalStore {
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List;
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(Game.fromJson)
-          .toList();
+      return list.whereType<Map<String, dynamic>>().map(Game.fromJson).toList();
     } catch (_) {
       return [];
     }
@@ -54,18 +52,24 @@ class LocalStore {
     return Hive.box<String>(_favoritesBox).put(email, raw);
   }
 
-  // ----- Reservations (demo) -----
+  // ----- Reservations + library (lists of game ids) -----
 
-  List<int> reservationsFor(String email) {
-    final raw = Hive.box<String>(_reservationsBox).get(email);
+  List<String> idsFor(String kind, String email) {
+    final box = Hive.box<String>(
+      kind == 'library' ? _libraryBox : _reservationsBox,
+    );
+    final raw = box.get(email);
     if (raw == null || raw.isEmpty) return [];
     try {
-      return (jsonDecode(raw) as List).whereType<int>().toList();
+      return (jsonDecode(raw) as List)
+          .map((e) => e is int ? 'app-$e' : '$e')
+          .toList();
     } catch (_) {
       return [];
     }
   }
 
-  Future<void> saveReservations(String email, List<int> ids) =>
-      Hive.box<String>(_reservationsBox).put(email, jsonEncode(ids));
+  Future<void> saveIds(String kind, String email, List<String> ids) =>
+      Hive.box<String>(kind == 'library' ? _libraryBox : _reservationsBox)
+          .put(email, jsonEncode(ids));
 }

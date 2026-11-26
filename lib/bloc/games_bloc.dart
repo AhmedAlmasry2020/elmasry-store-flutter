@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/game.dart';
 import '../services/games_api.dart';
+import '../utils/search.dart';
 
 // ---------------- Events ----------------
 
@@ -30,6 +31,7 @@ class GamesState {
   final bool loading;
   final String? error;
   final List<Game> all;
+  final List<Classic> classics;
   final String query;
   final String genre;
 
@@ -37,34 +39,35 @@ class GamesState {
     required this.loading,
     required this.error,
     required this.all,
+    this.classics = const [],
     required this.query,
     required this.genre,
   });
 
   const GamesState.initial()
-      : loading = true,
-        error = null,
-        all = const [],
-        query = '',
-        genre = '';
+    : loading = true,
+      error = null,
+      all = const [],
+      classics = const [],
+      query = '',
+      genre = '';
 
   /// The games after the current search text and genre filter.
   List<Game> get visible {
-    final q = query.trim().toLowerCase();
+    final terms = searchTerms(query);
     return all.where((g) {
-      final matchesQuery = q.isEmpty || g.title.toLowerCase().contains(q);
       final matchesGenre = genre.isEmpty || g.genre == genre;
-      return matchesQuery && matchesGenre;
+      return matchesGenre && matchesQuery(g, terms);
     }).toList();
   }
 
-  /// All genres present in the catalog, sorted, for the filter chips.
+  /// Genres in catalog order (same as the React store's chips).
   List<String> get genres {
     final set = <String>{};
     for (final g in all) {
       if (g.genre.isNotEmpty) set.add(g.genre);
     }
-    return set.toList()..sort();
+    return set.toList();
   }
 }
 
@@ -76,51 +79,69 @@ class GamesBloc extends Bloc<GamesEvent, GamesState> {
   GamesBloc(this.api) : super(const GamesState.initial()) {
     on<GamesRequested>(_onRequested);
     on<GamesQueryChanged>(
-      (event, emit) => emit(GamesState(
-        loading: state.loading,
-        error: state.error,
-        all: state.all,
-        query: event.query,
-        genre: state.genre,
-      )),
+      (event, emit) => emit(
+        GamesState(
+          loading: state.loading,
+          error: state.error,
+          all: state.all,
+          classics: state.classics,
+          query: event.query,
+          genre: state.genre,
+        ),
+      ),
     );
     on<GamesGenreChanged>(
-      (event, emit) => emit(GamesState(
-        loading: state.loading,
-        error: state.error,
-        all: state.all,
-        query: state.query,
-        genre: event.genre,
-      )),
+      (event, emit) => emit(
+        GamesState(
+          loading: state.loading,
+          error: state.error,
+          all: state.all,
+          classics: state.classics,
+          query: state.query,
+          genre: event.genre,
+        ),
+      ),
     );
   }
 
   Future<void> _onRequested(
-      GamesRequested event, Emitter<GamesState> emit) async {
-    emit(GamesState(
-      loading: true,
-      error: null,
-      all: state.all,
-      query: state.query,
-      genre: state.genre,
-    ));
+    GamesRequested event,
+    Emitter<GamesState> emit,
+  ) async {
+    emit(
+      GamesState(
+        loading: true,
+        error: null,
+        all: state.all,
+        classics: state.classics,
+        query: state.query,
+        genre: state.genre,
+      ),
+    );
     try {
       final games = await api.fetchGames();
-      emit(GamesState(
-        loading: false,
-        error: null,
-        all: games,
-        query: state.query,
-        genre: state.genre,
-      ));
+      final classics = await api.fetchClassics();
+      emit(
+        GamesState(
+          loading: false,
+          error: null,
+          all: games,
+          classics: classics,
+          query: state.query,
+          genre: state.genre,
+        ),
+      );
     } catch (_) {
-      emit(GamesState(
-        loading: false,
-        error: 'Could not load the games. Check your internet and try again.',
-        all: state.all,
-        query: state.query,
-        genre: state.genre,
-      ));
+      emit(
+        GamesState(
+          loading: false,
+          error: 'Could not load the games. Check your internet and try again.',
+          all: state.all,
+          classics: state.classics,
+          query: state.query,
+          genre: state.genre,
+        ),
+      );
     }
   }
 }

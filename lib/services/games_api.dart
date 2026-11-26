@@ -17,9 +17,16 @@ class GamesApi {
   Future<List<Game>> fetchGames() async {
     final raw = await rootBundle.loadString('assets/games.json');
     final list = jsonDecode(raw) as List;
+    return list.whereType<Map<String, dynamic>>().map(Game.fromJson).toList();
+  }
+
+  /// The Nostalgia list: 743 classics from 1965 to 2012 (Wikidata snapshot).
+  Future<List<Classic>> fetchClassics() async {
+    final raw = await rootBundle.loadString('assets/nostalgia.json');
+    final list = jsonDecode(raw) as List;
     return list
         .whereType<Map<String, dynamic>>()
-        .map(Game.fromJson)
+        .map(Classic.fromJson)
         .toList();
   }
 }

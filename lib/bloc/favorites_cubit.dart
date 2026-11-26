@@ -10,7 +10,7 @@ class FavoritesState {
   final List<Game> games;
   const FavoritesState(this.games);
 
-  bool contains(int id) => games.any((g) => g.id == id);
+  bool contains(String id) => games.any((g) => g.id == id);
 }
 
 class FavoritesCubit extends Cubit<FavoritesState> {

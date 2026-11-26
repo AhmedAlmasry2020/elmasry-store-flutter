@@ -29,27 +29,23 @@ class AuthCubit extends Cubit<AuthState> {
   StreamSubscription<User?>? _sub;
 
   AuthCubit({FirebaseAuth? auth})
-      : _auth = auth ?? FirebaseAuth.instance,
-        super(const AuthState()) {
+    : _auth = auth ?? FirebaseAuth.instance,
+      super(const AuthState()) {
     _sub = _auth.authStateChanges().listen((user) {
       emit(AuthState(email: user?.email));
     });
   }
 
-  Future<void> login(String email, String password) =>
-      _run(() => _auth.signInWithEmailAndPassword(
-            email: email,
-            password: password,
-          ));
+  Future<void> login(String email, String password) => _run(
+    () => _auth.signInWithEmailAndPassword(email: email, password: password),
+  );
 
-  Future<void> register(String email, String password) =>
-      _run(() => _auth.createUserWithEmailAndPassword(
-            email: email,
-            password: password,
-          ));
+  Future<void> register(String email, String password) => _run(
+    () =>
+        _auth.createUserWithEmailAndPassword(email: email, password: password),
+  );
 
-  Future<void> _run(
-      Future<UserCredential> Function() action) async {
+  Future<void> _run(Future<UserCredential> Function() action) async {
     emit(AuthState(email: state.email, busy: true));
     try {
       await action();

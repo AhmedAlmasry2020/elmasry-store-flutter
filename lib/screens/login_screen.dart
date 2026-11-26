@@ -65,31 +65,35 @@ class _LoginScreenState extends State<LoginScreen>
       );
 
   Widget _slideFade(Animation<double> a, Widget child) => FadeTransition(
-        opacity: a,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.35),
-            end: Offset.zero,
-          ).animate(a),
-          child: child,
-        ),
-      );
+    opacity: a,
+    child: SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 0.35),
+        end: Offset.zero,
+      ).animate(a),
+      child: child,
+    ),
+  );
 
   Widget _switcher(String text, TextStyle style) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
-        transitionBuilder: (child, anim) => FadeTransition(
-          opacity: anim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.4),
-              end: Offset.zero,
-            ).animate(anim),
-            child: child,
-          ),
-        ),
-        child: Text(text,
-            key: ValueKey(text), textAlign: TextAlign.center, style: style),
-      );
+    duration: const Duration(milliseconds: 350),
+    transitionBuilder: (child, anim) => FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.4),
+          end: Offset.zero,
+        ).animate(anim),
+        child: child,
+      ),
+    ),
+    child: Text(
+      text,
+      key: ValueKey(text),
+      textAlign: TextAlign.center,
+      style: style,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +112,8 @@ class _LoginScreenState extends State<LoginScreen>
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _loop,
-              builder: (_, _) => CustomPaint(
-                painter: _ParticlesPainter(_loop.value),
-              ),
+              builder: (_, _) =>
+                  CustomPaint(painter: _ParticlesPainter(_loop.value)),
             ),
           ),
           SafeArea(
@@ -128,19 +131,24 @@ class _LoginScreenState extends State<LoginScreen>
                         FadeTransition(
                           opacity: logoFade,
                           child: ScaleTransition(
-                            scale: Tween<double>(begin: 0.3, end: 1)
-                                .animate(logo),
+                            scale: Tween<double>(
+                              begin: 0.3,
+                              end: 1,
+                            ).animate(logo),
                             child: AnimatedBuilder(
                               animation: _loop,
                               builder: (_, child) => Transform.translate(
                                 offset: Offset(
-                                    0,
-                                    math.sin(_loop.value * 2 * math.pi * 3) *
-                                        4),
+                                  0,
+                                  math.sin(_loop.value * 2 * math.pi * 3) * 4,
+                                ),
                                 child: child,
                               ),
-                              child: const Icon(Icons.sports_esports,
-                                  size: 72, color: AppTheme.gold),
+                              child: const Icon(
+                                Icons.sports_esports,
+                                size: 72,
+                                color: AppTheme.gold,
+                              ),
                             ),
                           ),
                         ),
@@ -198,8 +206,8 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                             validator: (value) =>
                                 (value == null || value.length < 6)
-                                    ? 'At least 6 characters'
-                                    : null,
+                                ? 'At least 6 characters'
+                                : null,
                             onFieldSubmitted: (_) => _submit(),
                           ),
                         ),
@@ -212,7 +220,8 @@ class _LoginScreenState extends State<LoginScreen>
                                     auth.error!,
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                        color: Colors.redAccent),
+                                      color: Colors.redAccent,
+                                    ),
                                   ),
                                 )
                               : const SizedBox(width: double.infinity),
@@ -226,7 +235,8 @@ class _LoginScreenState extends State<LoginScreen>
                             onPressed: auth.busy
                                 ? null
                                 : () => setState(
-                                    () => _registerMode = !_registerMode),
+                                    () => _registerMode = !_registerMode,
+                                  ),
                             child: _switcher(
                               _registerMode
                                   ? 'Already have an account? Log in'
@@ -283,7 +293,9 @@ class _LoginScreenState extends State<LoginScreen>
                           _registerMode ? 'Create account' : 'Login',
                           key: ValueKey(_registerMode),
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                 ),
               ),
@@ -336,8 +348,8 @@ class _ParticlesPainter extends CustomPainter {
       final radius = 1.2 + rnd.nextDouble() * 2.6;
       final phase = rnd.nextDouble();
       final progress = (t * speed + phase) % 1.0;
-      final x = baseX * size.width +
-          math.sin((progress + phase) * 2 * math.pi) * 14;
+      final x =
+          baseX * size.width + math.sin((progress + phase) * 2 * math.pi) * 14;
       final y = size.height * (1 - progress);
       final fade = math.sin(progress * math.pi);
       final paint = Paint()

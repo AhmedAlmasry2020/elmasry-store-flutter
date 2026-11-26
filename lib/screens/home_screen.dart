@@ -49,17 +49,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     _GenreChip(
                       label: 'All',
                       selected: state.genre.isEmpty,
-                      onTap: () => context
-                          .read<GamesBloc>()
-                          .add(GamesGenreChanged('')),
+                      onTap: () =>
+                          context.read<GamesBloc>().add(GamesGenreChanged('')),
                     ),
                     for (final genre in state.genres)
                       _GenreChip(
                         label: genre,
                         selected: state.genre == genre,
-                        onTap: () => context
-                            .read<GamesBloc>()
-                            .add(GamesGenreChanged(genre)),
+                        onTap: () => context.read<GamesBloc>().add(
+                          GamesGenreChanged(genre),
+                        ),
                       ),
                   ],
                 ),
@@ -72,36 +71,40 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   SliverToBoxAdapter _heading(String text) => SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(text,
-              style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.gold)),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppTheme.gold,
         ),
-      );
+      ),
+    ),
+  );
 
   SliverPadding _grid(List<Game> games) => SliverPadding(
-        padding: const EdgeInsets.all(12),
-        sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 220,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.66,
-          ),
-          delegate: SliverChildBuilderDelegate(
-            (context, i) => GameCard(game: games[i]),
-            childCount: games.length,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.all(12),
+    sliver: SliverGrid(
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.66,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (context, i) => GameCard(game: games[i]),
+        childCount: games.length,
+      ),
+    ),
+  );
 
   Widget _buildBody(BuildContext context, GamesState state) {
     if (state.loading && state.all.isEmpty) {
       return const Center(
-          child: CircularProgressIndicator(color: AppTheme.gold));
+        child: CircularProgressIndicator(color: AppTheme.gold),
+      );
     }
     if (state.error != null && state.all.isEmpty) {
       return Center(
@@ -113,8 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(state.error!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () =>
-                  context.read<GamesBloc>().add(GamesRequested()),
+              onPressed: () => context.read<GamesBloc>().add(GamesRequested()),
               child: const Text('Retry'),
             ),
           ],
@@ -124,13 +126,24 @@ class _HomeScreenState extends State<HomeScreen> {
     final games = state.visible;
     if (games.isEmpty) {
       return const Center(
-          child: Text('No games match that search. Try another title or genre.'));
+        child: Text('No games match that search. Try another title or genre.'),
+      );
     }
     final plain = state.genre.isEmpty && state.query.trim().isEmpty;
     final shown = games.take(_limit).toList();
-    final newGames = state.all.where((g) => g.isNew).toList()
-      ..sort((a, b) => (b.releaseMs ?? 0).compareTo(a.releaseMs ?? 0));
-    final soon = state.all.where((g) => g.comingSoon).toList();
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final newGames = state.all.where((g) {
+      if (g.comingSoon || (g.rating == null && (g.reviewCount ?? 0) < 150)) {
+        return false;
+      }
+      return g.releaseMs != null
+          ? nowMs - g.releaseMs! < 400 * 24 * 3600 * 1000
+          : (g.year != null && g.year! >= 2025);
+    }).toList()..sort((a, b) => (b.releaseMs ?? 0).compareTo(a.releaseMs ?? 0));
+    final soon = state.all.where((g) => g.comingSoon).toList()
+      ..sort(
+        (a, b) => (a.releaseMs ?? 1 << 60).compareTo(b.releaseMs ?? 1 << 60),
+      );
     return CustomScrollView(
       slivers: [
         if (plain && newGames.isNotEmpty) ...[
@@ -151,7 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: OutlinedButton(
                   onPressed: () => setState(() => _limit += _page),
                   child: Text(
-                      'Show more (${games.length - shown.length} left)'),
+                    'Show more (${games.length - shown.length} left)',
+                  ),
                 ),
               ),
             ),

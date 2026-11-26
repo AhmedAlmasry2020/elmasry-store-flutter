@@ -19,8 +19,11 @@ class FavoritesScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.favorite_border,
-                    size: 56, color: Colors.grey.shade600),
+                Icon(
+                  Icons.favorite_border,
+                  size: 56,
+                  color: Colors.grey.shade600,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'No favorites yet.\nTap the heart on any game.',
