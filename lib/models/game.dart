@@ -1,88 +1,144 @@
 // El-Masry Store (Flutter)
 // Author: Ahmed El-Masry
-// File: lib/models/game.dart - the Game and GameDetail data models.
+// File: lib/models/game.dart - the Game model (same catalog as the React store).
 
-/// One game in the catalog list.
+/// One game of the store catalog (real Steam data snapshot, see assets/games.json).
 class Game {
-  final int id;
+  final int id; // Steam appid
   final String title;
-  final String thumbnail;
-  final String shortDescription;
   final String genre;
-  final String platform;
-  final String publisher;
-  final String developer;
+  final List<String> platforms;
+  final String tagline;
+  final String description;
+  final double? price; // USD, null = unknown / coming soon
+  final bool isFree;
+  final int discount;
+  final double? basePrice;
+  final double? rating; // out of 5
+  final String? ratingSource;
+  final int? year;
+  final String poster;
+  final String wallpaper;
+  final String trailer; // HLS (.m3u8) url or ''
+  final String trailerYouTube; // YouTube id or ''
+  final String store;
+  final List<String> screenshots;
+  final List<String> thumbs;
   final String releaseDate;
-  final String gameUrl;
+  final bool comingSoon;
+  final bool isNew;
+  final int? releaseMs;
 
   const Game({
     required this.id,
     required this.title,
-    required this.thumbnail,
-    required this.shortDescription,
     required this.genre,
-    required this.platform,
-    required this.publisher,
-    required this.developer,
+    required this.platforms,
+    required this.tagline,
+    required this.description,
+    required this.price,
+    required this.isFree,
+    required this.discount,
+    required this.basePrice,
+    required this.rating,
+    required this.ratingSource,
+    required this.year,
+    required this.poster,
+    required this.wallpaper,
+    required this.trailer,
+    required this.trailerYouTube,
+    required this.store,
+    required this.screenshots,
+    required this.thumbs,
     required this.releaseDate,
-    required this.gameUrl,
+    required this.comingSoon,
+    required this.isNew,
+    required this.releaseMs,
   });
 
-  factory Game.fromJson(Map<String, dynamic> json) {
+  /// Back-compat for widgets that use the card image.
+  String get thumbnail => poster;
+
+  bool get hasTrailer => trailer.isNotEmpty || trailerYouTube.isNotEmpty;
+
+  /// Price in Egyptian pounds (same rate as the React store: 54.33 EGP/USD).
+  static const double egpRate = 54.33;
+
+  String get priceLabel {
+    if (comingSoon) return 'Coming soon';
+    if (isFree) return 'Free to Play';
+    if (price == null) return 'See store';
+    return _egp(price!);
+  }
+
+  String? get wasLabel =>
+      discount > 0 && basePrice != null ? _egp(basePrice!) : null;
+
+  static String _egp(double usd) {
+    final n = (usd * egpRate).round().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < n.length; i++) {
+      if (i > 0 && (n.length - i) % 3 == 0) buf.write(',');
+      buf.write(n[i]);
+    }
+    return '$buf EGP';
+  }
+
+  factory Game.fromJson(Map<String, dynamic> j) {
+    List<String> strs(dynamic v) =>
+        (v as List? ?? const []).whereType<String>().toList();
     return Game(
-      id: json['id'] as int,
-      title: json['title'] as String? ?? '',
-      thumbnail: json['thumbnail'] as String? ?? '',
-      shortDescription: json['short_description'] as String? ?? '',
-      genre: json['genre'] as String? ?? '',
-      platform: json['platform'] as String? ?? '',
-      publisher: json['publisher'] as String? ?? '',
-      developer: json['developer'] as String? ?? '',
-      releaseDate: json['release_date'] as String? ?? '',
-      gameUrl: json['game_url'] as String? ?? '',
+      id: j['id'] as int,
+      title: j['title'] as String? ?? '',
+      genre: j['genre'] as String? ?? '',
+      platforms: strs(j['platforms']),
+      tagline: j['tagline'] as String? ?? '',
+      description: j['description'] as String? ?? '',
+      price: (j['price'] as num?)?.toDouble(),
+      isFree: j['isFree'] as bool? ?? false,
+      discount: (j['discount'] as num?)?.toInt() ?? 0,
+      basePrice: (j['basePrice'] as num?)?.toDouble(),
+      rating: (j['rating'] as num?)?.toDouble(),
+      ratingSource: j['ratingSource'] as String?,
+      year: (j['year'] as num?)?.toInt(),
+      poster: j['poster'] as String? ?? '',
+      wallpaper: j['wallpaper'] as String? ?? '',
+      trailer: j['trailer'] as String? ?? '',
+      trailerYouTube: j['trailerYouTube'] as String? ?? '',
+      store: j['store'] as String? ?? '',
+      screenshots: strs(j['screenshots']),
+      thumbs: strs(j['thumbs']),
+      releaseDate: j['releaseDate'] as String? ?? '',
+      comingSoon: j['comingSoon'] as bool? ?? false,
+      isNew: j['isNew'] as bool? ?? false,
+      releaseMs: (j['releaseMs'] as num?)?.toInt(),
     );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
-        'thumbnail': thumbnail,
-        'short_description': shortDescription,
         'genre': genre,
-        'platform': platform,
-        'publisher': publisher,
-        'developer': developer,
-        'release_date': releaseDate,
-        'game_url': gameUrl,
+        'platforms': platforms,
+        'tagline': tagline,
+        'description': description,
+        'price': price,
+        'isFree': isFree,
+        'discount': discount,
+        'basePrice': basePrice,
+        'rating': rating,
+        'ratingSource': ratingSource,
+        'year': year,
+        'poster': poster,
+        'wallpaper': wallpaper,
+        'trailer': trailer,
+        'trailerYouTube': trailerYouTube,
+        'store': store,
+        'screenshots': screenshots,
+        'thumbs': thumbs,
+        'releaseDate': releaseDate,
+        'comingSoon': comingSoon,
+        'isNew': isNew,
+        'releaseMs': releaseMs,
       };
-}
-
-/// Full details of one game, loaded when the user opens it.
-class GameDetail {
-  final Game game;
-  final String description;
-  final String status;
-  final List<String> screenshots;
-
-  const GameDetail({
-    required this.game,
-    required this.description,
-    required this.status,
-    required this.screenshots,
-  });
-
-  factory GameDetail.fromJson(Map<String, dynamic> json) {
-    final shots = <String>[];
-    if (json['screenshots'] is List) {
-      for (final s in json['screenshots'] as List) {
-        if (s is Map && s['image'] is String) shots.add(s['image'] as String);
-      }
-    }
-    return GameDetail(
-      game: Game.fromJson(json),
-      description: json['description'] as String? ?? '',
-      status: json['status'] as String? ?? '',
-      screenshots: shots,
-    );
-  }
 }

@@ -1,221 +1,215 @@
 // El-Masry Store (Flutter)
 // Author: Ahmed El-Masry
-// File: lib/screens/details_screen.dart - full game details + screenshots gallery.
-import 'package:cached_network_image/cached_network_image.dart';
+// File: lib/screens/details_screen.dart - game page: wallpaper, trailer, price, reserve, screenshots.
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../bloc/auth_cubit.dart';
 import '../bloc/favorites_cubit.dart';
+import '../bloc/reservations_cubit.dart';
 import '../models/game.dart';
-import '../services/games_api.dart';
 import '../theme.dart';
+import '../widgets/net_image.dart';
+import '../widgets/trailer_player.dart';
 
-class DetailsScreen extends StatefulWidget {
+class DetailsScreen extends StatelessWidget {
   final Game game;
 
   const DetailsScreen({super.key, required this.game});
 
-  @override
-  State<DetailsScreen> createState() => _DetailsScreenState();
-}
-
-class _DetailsScreenState extends State<DetailsScreen> {
-  late final Future<GameDetail> _detailFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _detailFuture =
-        context.read<GamesApi>().fetchGameDetail(widget.game.id);
-  }
-
-  Future<void> _openGamePage() async {
-    final uri = Uri.parse(widget.game.gameUrl);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  Widget _chip(String text, {bool dim = false, bool gold = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: gold ? AppTheme.gold.withValues(alpha: 0.15) : AppTheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color: gold ? AppTheme.gold : Colors.white12, width: 1),
+        ),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 12,
+                color: dim ? Colors.grey.shade400 : Colors.white)),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final game = widget.game;
+    final src = switch (game.ratingSource) {
+      'metacritic' => ' Metacritic',
+      'steam-reviews' => ' Steam reviews',
+      _ => '',
+    };
     return Scaffold(
       appBar: AppBar(
-        title: Text(game.title,
-            maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(game.title, overflow: TextOverflow.ellipsis),
         actions: [
           BlocBuilder<FavoritesCubit, FavoritesState>(
             builder: (context, favs) {
               final isFav = favs.contains(game.id);
               return IconButton(
-                tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
-                icon: Icon(
-                  isFav ? Icons.favorite : Icons.favorite_border,
-                  color: isFav ? Colors.redAccent : Colors.white,
-                ),
-                onPressed: () =>
-                    context.read<FavoritesCubit>().toggle(game),
+                icon: Icon(isFav ? Icons.favorite : Icons.favorite_border,
+                    color: isFav ? Colors.redAccent : null),
+                onPressed: () => context.read<FavoritesCubit>().toggle(game),
               );
             },
           ),
         ],
       ),
-      body: FutureBuilder<GameDetail>(
-        future: _detailFuture,
-        builder: (context, snapshot) {
-          final detail = snapshot.data;
-          return ListView(
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: CachedNetworkImage(
-                  imageUrl: game.thumbnail,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => Container(
-                    color: AppTheme.surface,
-                    child: const Icon(Icons.sports_esports, size: 64),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _InfoChip(Icons.category, game.genre),
-                        _InfoChip(Icons.computer, game.platform),
-                        _InfoChip(Icons.calendar_month, game.releaseDate),
-                        if (detail != null && detail.status.isNotEmpty)
-                          _InfoChip(Icons.circle, detail.status),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(game.shortDescription,
-                        style: TextStyle(color: Colors.grey.shade300)),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _openGamePage,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.gold,
-                        foregroundColor: Colors.black,
-                      ),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Play for free'),
-                    ),
-                    const SizedBox(height: 24),
-                    if (snapshot.connectionState == ConnectionState.waiting)
-                      const Center(
-                        child: CircularProgressIndicator(
-                            color: AppTheme.gold),
-                      )
-                    else if (snapshot.hasError)
-                      Text('Could not load full details.',
-                          style: TextStyle(color: Colors.grey.shade500))
-                    else if (detail != null) ...[
-                      if (detail.screenshots.isNotEmpty) ...[
-                        const Text('Screenshots',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 160,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: detail.screenshots.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, index) => ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: CachedNetworkImage(
-                                imageUrl: detail.screenshots[index],
-                                width: 260,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, _, _) => Container(
-                                  width: 260,
-                                  color: AppTheme.surface,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      const Text('About this game',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      Text(
-                        detail.description.trim(),
-                        style: TextStyle(
-                            color: Colors.grey.shade300, height: 1.5),
-                      ),
-                      const SizedBox(height: 24),
-                      _InfoRow('Developer', game.developer),
-                      _InfoRow('Publisher', game.publisher),
-                      _InfoRow('Release date', game.releaseDate),
-                      _InfoRow('Platform', game.platform),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _InfoChip(this.icon, this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Icon(icon, size: 14, color: AppTheme.gold),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: NetImage(
+                  game.wallpaper.isNotEmpty ? game.wallpaper : game.poster,
+                  fallbackUrl: game.poster),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(game.title,
+              style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.gold)),
+          if (game.tagline.isNotEmpty &&
+              !game.description.startsWith(
+                  game.tagline.substring(0, game.tagline.length.clamp(0, 30))))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(game.tagline,
+                  style: TextStyle(color: Colors.grey.shade400)),
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _chip(game.genre, gold: true),
+              _chip(game.rating != null
+                  ? '★ ${game.rating!.toStringAsFixed(1)}$src'
+                  : '★ -'),
+              if (game.year != null) _chip('${game.year}'),
+              for (final p in game.platforms) _chip(p, dim: true),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(game.description, style: const TextStyle(height: 1.5)),
+          const SizedBox(height: 16),
+          if (game.hasTrailer) TrailerPlayer(game: game),
+          const SizedBox(height: 16),
+          _ReserveBar(game: game),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: game.store.isEmpty
+                ? null
+                : () => launchUrl(Uri.parse(game.store),
+                    mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: Text(game.isFree ? 'Install free on Steam' : 'Get it on Steam'),
+          ),
+          if (game.screenshots.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const Text('Screenshots',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 160,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: game.screenshots.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (context, i) {
+                  final thumb =
+                      i < game.thumbs.length ? game.thumbs[i] : game.screenshots[i];
+                  return GestureDetector(
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => Dialog(
+                        backgroundColor: Colors.black,
+                        insetPadding: const EdgeInsets.all(12),
+                        child: InteractiveViewer(
+                          child: NetImage(game.screenshots[i],
+                              fit: BoxFit.contain),
+                        ),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: AspectRatio(
+                          aspectRatio: 16 / 9, child: NetImage(thumb)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              'Real Steam prices and ratings (snapshot 2026-11-24), shown in '
+              'Egyptian pounds at 54.33 EGP per USD. Demo reservation: no '
+              'payment and no game files. The Steam button is the official page.',
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow(this.label, this.value);
+class _ReserveBar extends StatelessWidget {
+  final Game game;
+  const _ReserveBar({required this.game});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    final reserved = context.watch<ReservationsCubit>().state.contains(game.id);
+    final signedIn = context.watch<AuthCubit>().state.email != null;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(label,
-                style: TextStyle(color: Colors.grey.shade500)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(game.priceLabel,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+                if (game.wasLabel != null)
+                  Text('${game.wasLabel}  -${game.discount}%',
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.green.shade300,
+                          decoration: TextDecoration.lineThrough)),
+              ],
+            ),
           ),
-          Expanded(child: Text(value)),
+          reserved
+              ? OutlinedButton(
+                  onPressed: () =>
+                      context.read<ReservationsCubit>().toggle(game.id),
+                  child: const Text('Reserved - cancel'),
+                )
+              : FilledButton(
+                  onPressed: signedIn
+                      ? () => context.read<ReservationsCubit>().toggle(game.id)
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.gold,
+                    foregroundColor: Colors.black,
+                  ),
+                  child: Text(
+                      game.comingSoon ? 'Pre-order (demo)' : 'Reserve this game'),
+                ),
         ],
       ),
     );

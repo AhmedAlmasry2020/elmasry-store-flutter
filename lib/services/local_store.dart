@@ -14,11 +14,13 @@ import '../models/game.dart';
 class LocalStore {
   static const String _sessionBox = 'session';
   static const String _favoritesBox = 'favorites';
+  static const String _reservationsBox = 'reservations';
 
   Future<void> init() async {
     await Hive.initFlutter();
     await Hive.openBox(_sessionBox);
     await Hive.openBox<String>(_favoritesBox);
+    await Hive.openBox<String>(_reservationsBox);
   }
 
   // ----- Session -----
@@ -51,4 +53,19 @@ class LocalStore {
     final raw = jsonEncode(games.map((g) => g.toJson()).toList());
     return Hive.box<String>(_favoritesBox).put(email, raw);
   }
+
+  // ----- Reservations (demo) -----
+
+  List<int> reservationsFor(String email) {
+    final raw = Hive.box<String>(_reservationsBox).get(email);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      return (jsonDecode(raw) as List).whereType<int>().toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveReservations(String email, List<int> ids) =>
+      Hive.box<String>(_reservationsBox).put(email, jsonEncode(ids));
 }

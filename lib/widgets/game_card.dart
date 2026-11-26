@@ -1,7 +1,6 @@
 // El-Masry Store (Flutter)
 // Author: Ahmed El-Masry
 // File: lib/widgets/game_card.dart - one game card in the grid.
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +8,7 @@ import '../bloc/favorites_cubit.dart';
 import '../models/game.dart';
 import '../screens/details_screen.dart';
 import '../theme.dart';
+import 'net_image.dart';
 
 class GameCard extends StatelessWidget {
   final Game game;
@@ -34,25 +34,7 @@ class GameCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-                    imageUrl: game.thumbnail,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => Container(
-                      color: Colors.black26,
-                      child: const Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: AppTheme.gold),
-                        ),
-                      ),
-                    ),
-                    errorWidget: (_, _, _) => const Center(
-                      child: Icon(Icons.sports_esports,
-                          size: 40, color: Colors.grey),
-                    ),
-                  ),
+                  NetImage(game.poster),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -107,14 +89,43 @@ class GameCard extends StatelessWidget {
                               color: AppTheme.gold, fontSize: 12),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        game.platform.toLowerCase().contains('browser')
-                            ? Icons.public
-                            : Icons.computer,
-                        size: 14,
-                        color: Colors.grey,
+                      const Spacer(),
+                      if (game.rating != null) ...[
+                        const Icon(Icons.star, size: 13, color: AppTheme.gold),
+                        const SizedBox(width: 2),
+                        Text(game.rating!.toStringAsFixed(1),
+                            style: const TextStyle(fontSize: 12)),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          game.priceLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey.shade300),
+                        ),
                       ),
+                      if (game.discount > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade700,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text('-${game.discount}%',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
                     ],
                   ),
                 ],

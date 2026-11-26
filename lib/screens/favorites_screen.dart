@@ -37,7 +37,7 @@ class FavoritesScreen extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 0.72,
+            childAspectRatio: 0.66,
           ),
           itemCount: state.games.length,
           itemBuilder: (context, index) => GameCard(game: state.games[index]),

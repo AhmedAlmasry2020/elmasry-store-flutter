@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'bloc/auth_cubit.dart';
 import 'bloc/favorites_cubit.dart';
 import 'bloc/games_bloc.dart';
+import 'bloc/reservations_cubit.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'services/games_api.dart';
@@ -42,15 +43,19 @@ class ElMasryStoreApp extends StatelessWidget {
                 GamesBloc(context.read<GamesApi>())..add(GamesRequested()),
           ),
           BlocProvider(create: (_) => FavoritesCubit(store)),
+          BlocProvider(create: (_) => ReservationsCubit(store)),
         ],
         child: MaterialApp(
           title: 'El-Masry Store',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           home: BlocConsumer<AuthCubit, AuthState>(
-            listener: (context, state) => context
-                .read<FavoritesCubit>()
-                .loadFor(state.email ?? 'guest'),
+            listener: (context, state) {
+              context.read<FavoritesCubit>().loadFor(state.email ?? 'guest');
+              context
+                  .read<ReservationsCubit>()
+                  .loadFor(state.email ?? 'guest');
+            },
             builder: (context, state) => state.email == null
                 ? const LoginScreen()
                 : const MainShell(),

@@ -5,15 +5,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../bloc/games_bloc.dart';
+import '../models/game.dart';
 import '../theme.dart';
 import '../widgets/game_card.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  static const int _page = 24;
+  int _limit = _page;
+
+  @override
   Widget build(BuildContext context) {
-    return BlocBuilder<GamesBloc, GamesState>(
+    return BlocConsumer<GamesBloc, GamesState>(
+      listenWhen: (a, b) => a.query != b.query || a.genre != b.genre,
+      listener: (_, _) => setState(() => _limit = _page),
       builder: (context, state) {
         return Column(
           children: [
@@ -22,9 +33,9 @@ class HomeScreen extends StatelessWidget {
               child: TextField(
                 onChanged: (value) =>
                     context.read<GamesBloc>().add(GamesQueryChanged(value)),
-                decoration: const InputDecoration(
-                  hintText: 'Search games...',
-                  prefixIcon: Icon(Icons.search),
+                decoration: InputDecoration(
+                  hintText: 'Search ${state.all.length} games...',
+                  prefixIcon: const Icon(Icons.search),
                 ),
               ),
             ),
@@ -60,6 +71,33 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  SliverToBoxAdapter _heading(String text) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(text,
+              style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.gold)),
+        ),
+      );
+
+  SliverPadding _grid(List<Game> games) => SliverPadding(
+        padding: const EdgeInsets.all(12),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 220,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.66,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, i) => GameCard(game: games[i]),
+            childCount: games.length,
+          ),
+        ),
+      );
+
   Widget _buildBody(BuildContext context, GamesState state) {
     if (state.loading && state.all.isEmpty) {
       return const Center(
@@ -70,12 +108,9 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.wifi_off, size: 48, color: Colors.grey),
+            const Icon(Icons.error_outline, size: 48, color: Colors.grey),
             const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(state.error!, textAlign: TextAlign.center),
-            ),
+            Text(state.error!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () =>
@@ -88,22 +123,40 @@ class HomeScreen extends StatelessWidget {
     }
     final games = state.visible;
     if (games.isEmpty) {
-      return const Center(child: Text('No games match your search.'));
+      return const Center(
+          child: Text('No games match that search. Try another title or genre.'));
     }
-    return RefreshIndicator(
-      onRefresh: () async =>
-          context.read<GamesBloc>().add(GamesRequested()),
-      child: GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.72,
-        ),
-        itemCount: games.length,
-        itemBuilder: (context, index) => GameCard(game: games[index]),
-      ),
+    final plain = state.genre.isEmpty && state.query.trim().isEmpty;
+    final shown = games.take(_limit).toList();
+    final newGames = state.all.where((g) => g.isNew).toList()
+      ..sort((a, b) => (b.releaseMs ?? 0).compareTo(a.releaseMs ?? 0));
+    final soon = state.all.where((g) => g.comingSoon).toList();
+    return CustomScrollView(
+      slivers: [
+        if (plain && newGames.isNotEmpty) ...[
+          _heading('New releases'),
+          _grid(newGames.take(12).toList()),
+        ],
+        if (plain && soon.isNotEmpty) ...[
+          _heading('Coming soon'),
+          _grid(soon.take(8).toList()),
+        ],
+        if (plain) _heading('All games'),
+        _grid(shown),
+        if (shown.length < games.length)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Center(
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _limit += _page),
+                  child: Text(
+                      'Show more (${games.length - shown.length} left)'),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

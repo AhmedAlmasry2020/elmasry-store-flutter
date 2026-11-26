@@ -5,8 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../bloc/auth_cubit.dart';
+import 'advisor_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'reservations_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -34,7 +36,12 @@ class _MainShellState extends State<MainShell> {
       ),
       body: IndexedStack(
         index: _tab,
-        children: const [HomeScreen(), FavoritesScreen()],
+        children: const [
+          HomeScreen(),
+          FavoritesScreen(),
+          ReservationsScreen(),
+          AdvisorScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -44,6 +51,10 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(Icons.sports_esports), label: 'Games'),
           NavigationDestination(
               icon: Icon(Icons.favorite), label: 'Favorites'),
+          NavigationDestination(
+              icon: Icon(Icons.bookmark), label: 'Reserved'),
+          NavigationDestination(
+              icon: Icon(Icons.smart_toy), label: 'Advisor'),
         ],
       ),
     );
